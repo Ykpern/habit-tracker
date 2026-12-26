@@ -1,12 +1,61 @@
 # Habit Tracker
 
-[![Tests](https://github.com/Ykpern/habit-tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/Ykpern/habit-tracker/actions/workflows/tests.yml)
-
 A habit calendar is more informative than a single daily checkbox when it retains previous completions. This application combines local task toggles with a seven-day consistency report.
 
-## How it works
+[![Tests](https://github.com/Ykpern/habit-tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/Ykpern/habit-tracker/actions/workflows/tests.yml)
+
+## Run the application
+
+**Runtime:** Node.js 22 and a modern browser; no npm installation required.
+
+```sh
+git clone https://github.com/Ykpern/habit-tracker.git
+cd habit-tracker
+node preview_server.js 8000
+```
+
+Open <http://127.0.0.1:8000>, use the application controls and select **Generate report** in the reporting panel. For a direct terminal run of the sample:
+
+```sh
+node -e "const {analyze}=require('./habit_report.js'); console.log(JSON.stringify(analyze(require('./examples/scenario.json')),null,2))"
+```
+
+## Three consecutive completed dates
+
+The example marks Read complete on January 1, 2 and 3. It returns a three-day longest streak and three completions in the trailing seven days, listing the preceding four dates as missed.
+
+- Core weekly completion data: `3` (`weeklyCompletion`)
+- Per-habit streak and seven-day details: `[{"name": "Read", "longestStreak": 3, "completedLast7": 3, "missedLast7": ["2025-12-28", "2025-12-29", "2025-12-30", "2025-12-31"]}]` (`engineeringAnalysis.habits`)
+
+Input from [`examples/scenario.json`](examples/scenario.json):
+
+```json
+{
+  "date": "2026-01-03",
+  "habits": [
+    {
+      "name": "Read",
+      "days": {
+        "2026-01-01": true,
+        "2026-01-02": true,
+        "2026-01-03": true
+      }
+    }
+  ]
+}
+```
+
+`date` is an ISO date, `habits` contains names and a date-to-boolean `days` object.
+
+## Try it yourself
+
+Mark several successive dates and leave a one-day gap; compare streak and weekly completion.
+
+## Calendar days rather than elapsed hours
 
 The habit records module stores completion flags keyed by ISO date and updates progress. The report summarizes the selected week. The calendar analysis sorts successful dates, computes consecutive-day longest streaks and lists missed days in the trailing seven-day calendar.
+
+Use date-keyed flags so toggling a day changes its completion rather than creating another event. Consecutive date calculation is distinct from counts over a selected window.
 
 ### Calendar streak and missing-day analysis
 
@@ -30,103 +79,25 @@ flowchart TD
     K --> L
 ```
 
-## Getting started
+## Implementation entry points
 
-**Requirements:** Node.js 22 and a modern browser. The repository has no third-party package installation step.
+- [`habit_records.js`](habit_records.js) — Toggle local completion records. Code: `add`, `toggle`, `progress`, `initialize`.
+- [`habit_report.js`](habit_report.js) — Consistency history and export (scenario orchestration). Code: `dateKey`, `daysBefore`, `baseAnalyze`, `analyze`.
+- [`consistency_calendar.js`](consistency_calendar.js) — Calculate streaks and missing days. Code: `inspect`.
 
-```sh
-git clone https://github.com/Ykpern/habit-tracker.git
-cd habit-tracker
-```
+## Report snapshots
 
-Start the local preview server:
+Generate another report after editing a scenario. [`report_history.js`](report_history.js) compares changed, added and removed fields, including numeric deltas. Ten in-memory snapshots maximum; reload clears them. [`preview_server.js`](preview_server.js) serves [`index.html`](index.html), [`style.css`](style.css) and `GET /api/health`.
 
-```sh
-node preview_server.js 8000
-```
+## What this prototype does not provide
 
-Visit <http://127.0.0.1:8000>. Use the application controls or sample data as appropriate, select **Generate report** in the reporting panel and export the report as JSON. Generate a second report to inspect field-level changes.
+Data stays in browser storage, no reminders or multi-device accounts. The selected date defines the reference window.
 
-The reporting function can also run directly against the fixture without a browser:
+Further work: Add streak calculations, accessible charts and export/restore.
 
-```sh
-node -e "const {analyze}=require('./habit_report.js'); console.log(JSON.stringify(analyze(require('./examples/scenario.json')),null,2))"
-```
+## Automated checks
 
-## Input and sample results
-
-`date` is an ISO date, `habits` contains names and a date-to-boolean `days` object.
-
-| Field | Shape in the fixture |
-| --- | --- |
-| `date` | string |
-| `habits` | array (1 item; object) |
-
-The shipped input in `examples/scenario.json` is reproduced below.
-
-```json
-{
-  "date": "2026-01-03",
-  "habits": [
-    {
-      "name": "Read",
-      "days": {
-        "2026-01-01": true,
-        "2026-01-02": true,
-        "2026-01-03": true
-      }
-    }
-  ]
-}
-```
-
-### What to look for in the report
-
-The values below come from an actual local run of the shipped fixture. Arrays and long objects are summarized where necessary; the full command output contains every field. Timings, random IDs or platform-dependent measurements can vary.
-
-| Result field | Meaning | Sample result |
-| --- | --- | --- |
-| `weeklyCompletion` | Core weekly completion data | `3` |
-| `engineeringAnalysis.habits` | Per-habit streak and seven-day details | `[{"name": "Read", "longestStreak": 3, "completedLast7": 3, "missedLast7": ["2025-12-28", "2025-12-29", "2025-12-30", "2025-12-31"]}]` |
-
-The `engineeringAnalysis` section comes from `consistency_calendar.js`. It uses the assumptions described in the implementation notes above.
-
-### Experiment
-
-Mark several successive dates and leave a one-day gap; compare streak and weekly completion.
-
-## Repository map
-
-| File or directory | Responsibility |
-| --- | --- |
-| [`habit_records.js`](habit_records.js) | Toggle local completion records. |
-| [`habit_report.js`](habit_report.js) | Parse the current scenario and assemble the primary and independent reports. |
-| [`consistency_calendar.js`](consistency_calendar.js) | Calculate streaks and missing days. |
-| [`examples/scenario.json`](examples/scenario.json) | Reproducible input used by the report and tests. |
-| `index.html` / `style.css` | Browser interface and responsive styling. |
-| `report_history.js` | Bounded in-memory report snapshots and field-level diff. |
-| `preview_server.js` | Loopback preview with a static asset allowlist and health endpoint. |
-| `test_*` | Standalone core tests plus scenario, analysis and integration verification. |
-| `.github/workflows/tests.yml` | CI commands for the repository. |
-
-## Preview and report history
-
-The preview server binds to loopback and serves a fixed set of application files. `GET /api/health` provides a simple local health response. The application runs in the browser, where the reporter keeps a bounded history of up to ten snapshots in memory and computes added, removed or changed fields (including numeric deltas). The history is discarded on page reload.
-
-## Tests
-
-Core checks: Completion toggling, separate date history and progress counts.
-
-The scenario and `consistency_calendar.js` tests check sample-specific behavior, the merged report and preservation of the input. The report-controller test uses a minimal DOM adapter, while the preview-server test makes real loopback HTTP requests. Report-history tests verify snapshots and field differences.
-
-A regression check from [`test_consistency_calendar.js`](test_consistency_calendar.js) pins the following sample expectations (excerpt):
-
-```javascript
-assert.equal(result.habits[0].longestStreak,3);
-assert.equal(result.habits[0].completedLast7,3);
-```
-
-Run the same standalone test scripts configured in GitHub Actions:
+Commands in [GitHub Actions](.github/workflows/tests.yml):
 
 ```sh
 node test_habit_records.js
@@ -137,8 +108,11 @@ node test_preview_server.js
 node test_report_history.js
 ```
 
-## Scope and trade-offs
+[`test_consistency_calendar.js`](test_consistency_calendar.js) checks the sample invariants, including:
 
-Data stays in browser storage, no reminders or multi-device accounts. The selected date defines the reference window.
+```javascript
+assert.equal(result.habits[0].longestStreak,3);
+assert.equal(result.habits[0].completedLast7,3);
+```
 
-A natural next step would be to add streak calculations, accessible charts and export/restore.
+Core checks: Completion toggling, separate date history and progress counts.
