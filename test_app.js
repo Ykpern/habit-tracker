@@ -1,1 +1,11 @@
-const assert=require('node:assert/strict');const {add,toggle,progress}=require('./app.js');let h=add([],'Read','1');h=toggle(h,'1','2026-01-01');assert.deepEqual(progress(h,'2026-01-01'),[1,1]);assert.deepEqual(progress(h,'2026-01-02'),[0,1]);assert.deepEqual(progress(toggle(h,'1','2026-01-01'),'2026-01-01'),[0,1]);console.log('Habit tests passed');
+const assert = require("node:assert/strict");
+const { add, toggle, progress } = require("./app.js");
+let habits = add([], "Read", "1");
+habits = add(habits, "Exercise", "2");
+habits = toggle(habits, "1", "2026-01-01");
+assert.deepEqual(progress(habits, "2026-01-01"), [1,2]);
+assert.deepEqual(progress(habits, "2026-01-02"), [0,2]);
+assert.deepEqual(progress(toggle(habits, "1", "2026-01-01"), "2026-01-01"), [0,2]);
+assert.throws(() => add(habits, " ", "3"));
+assert.throws(() => toggle(habits, "1", ""));
+console.log("Habit model tests passed");
