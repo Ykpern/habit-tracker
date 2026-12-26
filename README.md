@@ -8,20 +8,27 @@ A habit calendar is more informative than a single daily checkbox when it retain
 
 The habit records module stores completion flags keyed by ISO date and updates progress. The report summarizes the selected week. The calendar analysis sorts successful dates, computes consecutive-day longest streaks and lists missed days in the trailing seven-day calendar.
 
+### Calendar streak and missing-day analysis
+
+The calendar report sorts completed dates and measures runs of consecutive days; a separate seven-day calendar identifies missed dates.
+
 ```mermaid
 flowchart TD
-    A["Habit names and dates"]
-    B["Toggle local completion records"]
-    C["Calculate streaks and missing days"]
-    D["Consistency history and export"]
-    A --> B
-    A --> C
-    B --> D
-    C --> D
-    D --> E["Inspect or export JSON"]
+    A["Habit date flags and selected day"] --> B["Select completed dates up to reference day"]
+    B --> C["Sort dates"]
+    C --> D{"Consecutive with previous completed day?"}
+    D -->|Yes| E["Increment streak"]
+    D -->|No| F["Start new streak"]
+    E --> G["Update longest streak"]
+    F --> G
+    G --> H{"Completed dates remain?"}
+    H -->|Yes| D
+    H -->|No| I["Retain longest streak"]
+    A --> J["Build trailing seven-day calendar"]
+    J --> K["Count completed dates and list missed days"]
+    I --> L["Habit consistency report"]
+    K --> L
 ```
-
-The two branches use the same input. `consistency_calendar.js` contributes its own findings to the report assembled by `habit_report.js`, so the results can be inspected side by side.
 
 ## Getting started
 
