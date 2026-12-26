@@ -1,0 +1,1 @@
+const assert=require('node:assert/strict');const {add,toggle,progress}=require('./app.js');let h=add([],'Read','1');h=toggle(h,'1','2026-01-01');assert.deepEqual(progress(h,'2026-01-01'),[1,1]);assert.deepEqual(progress(h,'2026-01-02'),[0,1]);assert.deepEqual(progress(toggle(h,'1','2026-01-01'),'2026-01-01'),[0,1]);console.log('Habit tests passed');
