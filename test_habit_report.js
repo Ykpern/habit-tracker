@@ -1,0 +1,10 @@
+const assert=require("node:assert/strict");
+const {analyze}=require("./habit_report.js");
+const fixture=require("./examples/scenario.json");
+const result=analyze(fixture);
+assert.equal(result.habits[0].streak,3);
+assert.equal(result.habits[0].longest,3);
+assert.equal(result.weeklyCompletion,3);
+assert.doesNotThrow(()=>JSON.stringify(result));
+assert.deepEqual(analyze(fixture),result);
+console.log("Advanced workflow tests passed");

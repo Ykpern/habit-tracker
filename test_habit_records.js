@@ -1,0 +1,11 @@
+const assert = require("node:assert/strict");
+const { add, toggle, progress } = require("./habit_records.js");
+let habits = add([], "Read", "1");
+habits = add(habits, "Exercise", "2");
+habits = toggle(habits, "1", "2026-01-01");
+assert.deepEqual(progress(habits, "2026-01-01"), [1,2]);
+assert.deepEqual(progress(habits, "2026-01-02"), [0,2]);
+assert.deepEqual(progress(toggle(habits, "1", "2026-01-01"), "2026-01-01"), [0,2]);
+assert.throws(() => add(habits, " ", "3"));
+assert.throws(() => toggle(habits, "1", ""));
+console.log("Habit model tests passed");
